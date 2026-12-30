@@ -26,14 +26,31 @@ export function CycleRing({
     const p0 = [c + r * Math.cos(a0), c + r * Math.sin(a0)];
     const p1 = [c + r * Math.cos(a1), c + r * Math.sin(a1)];
     const kind =
-      day <= periodDays ? "period" : fertile && day >= fertile[0] && day <= fertile[1] ? "fertile" : "plain";
-    return { day, d: `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 0 1 ${p1[0]} ${p1[1]}`, kind };
+      day <= periodDays
+        ? "period"
+        : fertile && day >= fertile[0] && day <= fertile[1]
+          ? "fertile"
+          : "plain";
+    return {
+      day,
+      d: `M ${p0[0]} ${p0[1]} A ${r} ${r} 0 0 1 ${p1[0]} ${p1[1]}`,
+      kind,
+    };
   });
   const todayIdx = cycleDay && cycleDay <= cycleDays ? cycleDay - 1 : null;
-  const ta = todayIdx === null ? null : ((todayIdx + 0.5) / cycleDays) * 2 * Math.PI - Math.PI / 2;
+  const ta =
+    todayIdx === null
+      ? null
+      : ((todayIdx + 0.5) / cycleDays) * 2 * Math.PI - Math.PI / 2;
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0">
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      aria-hidden
+      className="shrink-0"
+    >
       {segs.map((s) => (
         <path
           key={s.day}
@@ -42,7 +59,11 @@ export function CycleRing({
           strokeWidth={10}
           strokeLinecap="round"
           className={
-            s.kind === "period" ? "stroke-cycle" : s.kind === "fertile" ? "stroke-cycle/35" : "stroke-muted"
+            s.kind === "period"
+              ? "stroke-cycle"
+              : s.kind === "fertile"
+                ? "stroke-cycle/35"
+                : "stroke-muted"
           }
         />
       ))}
@@ -55,11 +76,23 @@ export function CycleRing({
           strokeWidth={3}
         />
       )}
-      <text x={c} y={c - 4} textAnchor="middle" className="fill-foreground text-2xl font-semibold">
+      <text
+        x={c}
+        y={c - 4}
+        textAnchor="middle"
+        className="fill-foreground text-2xl font-semibold"
+      >
         {cycleDay && cycleDay <= cycleDays ? cycleDay : "–"}
       </text>
-      <text x={c} y={c + 16} textAnchor="middle" className="fill-muted-foreground text-[11px]">
-        {cycleDay && cycleDay <= cycleDays ? `day of ${cycleDays}` : `${cycleDays}-day cycle`}
+      <text
+        x={c}
+        y={c + 16}
+        textAnchor="middle"
+        className="fill-muted-foreground text-[11px]"
+      >
+        {cycleDay && cycleDay <= cycleDays
+          ? `day of ${cycleDays}`
+          : `${cycleDays}-day cycle`}
       </text>
     </svg>
   );

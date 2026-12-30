@@ -1,14 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CalendarHeart,
-  Flower2,
-  HandHeart,
-  HeartHandshake,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { CalendarHeart, HeartHandshake, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -72,21 +65,6 @@ const RELATIONS = [
   "Mother",
   "Daughter",
   "Friend",
-];
-
-const CARE_IDEAS = [
-  "Ask how she's feeling, and really listen.",
-  "Offer a hot water bag or a warm drink.",
-  "Keep her favourite snacks or some dark chocolate nearby.",
-  "Quietly take a chore off her list today.",
-  "Be extra patient if energy or mood dips.",
-  "Plan something cosy instead of something busy.",
-];
-const SELF_IDEAS = [
-  "Drink a little more water than usual.",
-  "Gentle movement like walking or yoga can ease cramps.",
-  "A warm compress on your lower belly may help.",
-  "Rest is productive too. Go easy on yourself.",
 ];
 
 function daysBetween(a: string, b: string) {
@@ -355,11 +333,6 @@ function PersonCard({ person, self }: { person: Person; self: boolean }) {
     (x) =>
       x.end_date === null && pr.on_period && x.start_date === pr.last_start,
   );
-  const soon =
-    pr.on_period ||
-    (pr.days_until_next !== null &&
-      pr.days_until_next <= 3 &&
-      pr.last_start !== null);
 
   const endToday = useMutation({
     mutationFn: () =>
@@ -432,8 +405,8 @@ function PersonCard({ person, self }: { person: Person; self: boolean }) {
     );
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <CycleHero
           person={person}
           self={self}
@@ -444,29 +417,10 @@ function PersonCard({ person, self }: { person: Person; self: boolean }) {
         />
         <DateCards person={person} self={self} today={today} />
       </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <PinkCalendar person={person} self={self} today={today} />
-        <div className="space-y-5">
+        <div className="space-y-4">
           <CycleInsights person={person} history={history} />
-          {soon && (
-            <div className="rounded-3xl border border-cycle/30 bg-cycle/10 p-5 text-sm">
-              <p className="mb-2 flex items-center gap-2 font-semibold">
-                {self ? (
-                  <Flower2 className="size-4 text-cycle" aria-hidden />
-                ) : (
-                  <HandHeart className="size-4 text-cycle" aria-hidden />
-                )}
-                {self
-                  ? "Be gentle with yourself"
-                  : `Little ways to care for ${person.name}`}
-              </p>
-              <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                {(self ? SELF_IDEAS : CARE_IDEAS).slice(0, 4).map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-            </div>
-          )}
           <SelfCareTips
             self={self}
             open={exploring}

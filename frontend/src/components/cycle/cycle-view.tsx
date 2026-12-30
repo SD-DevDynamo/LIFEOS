@@ -190,7 +190,7 @@ export function CycleHero({
         : `${who} next period is expected in about ${n} day${n === 1 ? "" : "s"}.`;
 
   return (
-    <section className="animate-rise relative overflow-hidden rounded-3xl bg-gradient-to-br from-cycle/25 via-cycle/12 to-cycle/5 p-6 sm:p-8">
+    <section className="animate-rise relative h-full overflow-hidden rounded-3xl bg-gradient-to-br from-cycle/25 via-cycle/12 to-cycle/5 p-5 sm:p-6">
       <div
         aria-hidden
         className="absolute -right-10 -bottom-16 size-72 rounded-full bg-cycle/15 blur-2xl"
@@ -204,7 +204,7 @@ export function CycleHero({
       >
         <Settings2 />
       </Button>
-      <div className="relative grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <div className="relative grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
         <div>
           <p className="text-sm font-medium">
             {phase
@@ -213,15 +213,15 @@ export function CycleHero({
                 ? "My cycle"
                 : (person.relation ?? person.name)}
           </p>
-          <h2 className="mt-2 flex items-start gap-2 text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+          <h2 className="mt-1.5 flex items-start gap-2 text-2xl leading-tight font-bold tracking-tight text-balance sm:text-3xl">
             {headline(phase, self, person.name)}
             <Heart
               className="mt-1 size-6 shrink-0 -rotate-12 text-cycle"
               aria-hidden
             />
           </h2>
-          <p className="mt-3 max-w-sm text-muted-foreground">{sub}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <p className="mt-2 max-w-sm text-sm text-muted-foreground">{sub}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button
               asChild
               className="rounded-full bg-cycle text-white shadow-sm hover:bg-cycle/90"
@@ -248,7 +248,7 @@ export function CycleHero({
             )}
           </div>
         </div>
-        <FlowerArt className="mx-auto hidden w-44 sm:block sm:w-48" />
+        <FlowerArt className="mx-auto hidden w-36 sm:block" />
       </div>
     </section>
   );
@@ -297,20 +297,20 @@ export function DateCards({
         ]),
   ];
   return (
-    <div className="grid gap-4">
+    <div className="grid h-full gap-3">
       {cards.map(({ label, icon: Icon, range, when }, i) => (
         <a
           key={label}
           href="#cycle-calendar"
-          className="animate-rise group flex items-center gap-4 rounded-3xl border bg-card p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+          className="animate-rise group flex items-center gap-4 rounded-3xl border bg-card px-5 py-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
           style={{ animationDelay: `${80 + i * 60}ms` }}
         >
-          <span className="grid size-14 shrink-0 place-items-center rounded-full bg-cycle/15 text-cycle">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-cycle/15 text-cycle">
             <Icon className="size-6" aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm text-muted-foreground">{label}</span>
-            <span className="block text-2xl font-bold tracking-tight">
+            <span className="block text-xl font-bold tracking-tight">
               {range ?? "Not enough data"}
             </span>
             {when !== null && (
@@ -374,9 +374,9 @@ export function PinkCalendar({
     <section
       id="cycle-calendar"
       aria-label="Cycle calendar"
-      className="animate-rise scroll-mt-24 rounded-3xl border bg-card p-5 shadow-sm"
+      className="animate-rise scroll-mt-24 rounded-3xl border bg-card p-4 shadow-sm"
     >
-      <div className="mb-3 flex items-center gap-1">
+      <div className="mb-1 flex items-center gap-1">
         <h3 className="mr-auto font-semibold">Cycle calendar</h3>
         <Button
           variant="ghost"
@@ -406,7 +406,7 @@ export function PinkCalendar({
       <div
         role="grid"
         aria-label={title}
-        className="grid grid-cols-7 gap-y-1 text-center"
+        className="grid grid-cols-7 gap-y-0.5 text-center"
       >
         {DOW.map((d) => (
           <div
@@ -427,7 +427,7 @@ export function PinkCalendar({
               <span
                 aria-label={`${day}${isToday ? ", today" : ""}${k ? `, ${KIND_LABEL[k]}` : ""}`}
                 className={cn(
-                  "grid size-9 place-items-center rounded-full text-sm tabular-nums",
+                  "grid size-8 place-items-center rounded-full text-[13px] tabular-nums",
                   out && "text-muted-foreground/50",
                   (k === "period" || k === "predicted") &&
                     "bg-cycle/25 font-medium",
@@ -442,7 +442,7 @@ export function PinkCalendar({
           );
         })}
       </div>
-      <ul className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
+      <ul className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-full bg-cycle/25" aria-hidden />{" "}
           Period
@@ -506,10 +506,10 @@ export function CycleInsights({
   return (
     <section
       aria-label="Cycle insights"
-      className="animate-rise rounded-3xl border bg-card p-5 shadow-sm"
+      className="animate-rise rounded-3xl border bg-card p-4 shadow-sm"
       style={{ animationDelay: "120ms" }}
     >
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-2 flex items-center gap-2">
         <TrendingUp className="size-5 text-cycle" aria-hidden />
         <h3 className="mr-auto font-semibold">Cycle insights</h3>
         <button
@@ -525,7 +525,7 @@ export function CycleInsights({
           />
         </button>
       </div>
-      <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl bg-cycle/10 p-4">
+      <div className="relative flex items-center gap-3 overflow-hidden rounded-2xl bg-cycle/10 p-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-background/70 text-cycle">
           <Lightbulb className="size-5" aria-hidden />
         </span>
@@ -550,13 +550,15 @@ export function CycleInsights({
           />
         </svg>
       </div>
-      <dl className="mt-4 grid grid-cols-3 divide-x">
+      <dl className="mt-3 grid grid-cols-3 divide-x">
         {stats.map(({ icon: Icon, label, value }) => (
           <div key={label} className="px-3 first:pl-0 last:pr-0">
             <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Icon className="size-3.5 text-cycle" aria-hidden /> {label}
             </dt>
-            <dd className="mt-1 text-lg font-bold tracking-tight">{value}</dd>
+            <dd className="mt-0.5 text-base font-bold tracking-tight">
+              {value}
+            </dd>
           </div>
         ))}
       </dl>
@@ -617,10 +619,10 @@ export function SelfCareTips({
   return (
     <section
       aria-label="Self care tips"
-      className="animate-rise rounded-3xl border bg-gradient-to-r from-cycle/10 via-card to-card p-5 shadow-sm"
+      className="animate-rise rounded-3xl border bg-gradient-to-r from-cycle/10 via-card to-card p-4 shadow-sm"
       style={{ animationDelay: "160ms" }}
     >
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-3 flex items-center gap-3">
         <span className="grid size-9 place-items-center rounded-full bg-habits/15 text-habits">
           <Sparkles className="size-4" aria-hidden />
         </span>
@@ -651,8 +653,8 @@ export function SelfCareTips({
             key={title}
             className="flex items-start gap-3 sm:px-4 sm:first:pl-0"
           >
-            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-cycle/15 text-cycle">
-              <Icon className="size-6" aria-hidden />
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-cycle/15 text-cycle">
+              <Icon className="size-5" aria-hidden />
             </span>
             <span>
               <span className="block font-semibold">{title}</span>
@@ -664,7 +666,9 @@ export function SelfCareTips({
         ))}
       </ul>
       {open && children && (
-        <div className="animate-rise mt-5 border-t pt-5">{children}</div>
+        <div className="animate-rise mt-4 max-h-[42vh] overflow-y-auto overscroll-contain border-t pt-4 pr-1">
+          {children}
+        </div>
       )}
     </section>
   );
