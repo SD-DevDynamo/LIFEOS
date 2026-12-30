@@ -19,12 +19,19 @@ const currentMinute = () => Math.floor(Date.now() / 60_000);
 const noTimeOnServer = () => null;
 
 /** Hour (0–23) and a long date label in the user's time zone; null until mounted. */
-export function useLocalClock(tz: string): { hour: number | null; dateLabel: string } {
+export function useLocalClock(tz: string): {
+  hour: number | null;
+  dateLabel: string;
+} {
   const minute = useSyncExternalStore(subscribe, currentMinute, noTimeOnServer);
   if (minute === null) return { hour: null, dateLabel: "\u00a0" };
   const now = new Date(minute * 60_000);
   const hour = Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(now),
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hourCycle: "h23",
+      timeZone: tz,
+    }).format(now),
   );
   const dateLabel = new Intl.DateTimeFormat(undefined, {
     weekday: "long",

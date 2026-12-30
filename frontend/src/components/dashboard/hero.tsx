@@ -69,29 +69,43 @@ export function DashboardHero({ data }: { data: Dashboard | undefined }) {
   return (
     <section
       aria-label="Today"
-      className="animate-rise relative overflow-hidden rounded-3xl border bg-card p-6 shadow-sm sm:p-8"
+      className="animate-rise relative overflow-hidden rounded-3xl border bg-card px-5 py-4 shadow-sm sm:px-7"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: glow(hour) }} />
-      <div className="relative flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{ backgroundImage: glow(hour) }}
+      />
+      <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-md">
-          <p className="text-sm font-medium text-muted-foreground">{dateLabel}</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <p className="text-sm font-medium text-muted-foreground">
+            {dateLabel}
+          </p>
+          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
             {hour === null ? "Hello" : partOfDay(hour)}, {me.profile.name}
           </h1>
-          <p className="mt-2 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground">
             {data && r.some((x) => x.value !== null && x.value >= 1)
               ? "Nice work so far. Keep it gentle."
               : "One small log at a time. It all adds up."}
           </p>
-          <Button className="mt-5 rounded-full" onClick={() => quickAdd.open()}>
+          <Button
+            size="sm"
+            className="mt-3 min-h-11 rounded-full sm:min-h-0"
+            onClick={() => quickAdd.open()}
+          >
             <Plus /> Log something
           </Button>
         </div>
         {data ? (
-          r.length > 0 && <ConcentricRings rings={r} />
+          r.length > 0 && <ConcentricRings rings={r} size={116} />
         ) : (
-          <div className="flex items-center gap-6" aria-busy="true" aria-label="Loading today's progress">
-            <Skeleton className={cn("size-[168px] rounded-full")} />
+          <div
+            className="flex items-center gap-6"
+            aria-busy="true"
+            aria-label="Loading today's progress"
+          >
+            <Skeleton className={cn("size-[116px] rounded-full")} />
             <div className="space-y-3">
               <Skeleton className="h-4 w-40" />
               <Skeleton className="h-4 w-36" />

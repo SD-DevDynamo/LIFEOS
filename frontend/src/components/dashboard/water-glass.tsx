@@ -4,7 +4,7 @@ export function WaterGlass({ fraction }: { fraction: number }) {
   return (
     <div
       aria-hidden
-      className="relative h-24 w-16 shrink-0 overflow-hidden rounded-b-2xl rounded-t-md border-2 border-health/40 bg-health/5"
+      className="relative h-16 w-11 shrink-0 overflow-hidden rounded-b-2xl rounded-t-md border-2 border-health/40 bg-health/5"
     >
       <div
         className="absolute inset-x-0 bottom-0 transition-[height] duration-700 ease-out"
