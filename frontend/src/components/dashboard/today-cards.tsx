@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   ArrowUpRight,
+  BookOpen,
   CheckSquare,
   Droplet,
   Dumbbell,
-  Flower2,
   Moon,
   Plus,
   Smile,
@@ -22,6 +22,13 @@ import { ErrorState } from "@/components/common/states";
 import { DashboardHero } from "@/components/dashboard/hero";
 import { WaterGlass } from "@/components/dashboard/water-glass";
 import { HabitCheck } from "@/components/habits/habit-check";
+import {
+  BOOKS,
+  bookFromApi,
+  loadBibleIndex,
+  loadRamayanaIndex,
+  positionLabel,
+} from "@/components/library/books";
 import { LevelMeter } from "@/components/stress/stress-panel";
 import { MOOD_LABELS } from "@/components/mood/mood-form";
 import { useQuickAdd } from "@/components/quick-add/quick-add";
@@ -31,7 +38,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api, unwrap, type Schemas } from "@/lib/api/client";
 import {
   addDays,
-  formatDay,
   formatMinutes,
   formatTime,
   isoWeekday,
@@ -76,6 +82,11 @@ const TONES = {
     badge: "bg-gym/15 text-gym",
     wash: "from-gym/10",
     line: "from-gym/70",
+  },
+  library: {
+    badge: "bg-library/15 text-library",
+    wash: "from-library/10",
+    line: "from-library/70",
   },
 } as const;
 type Tone = keyof typeof TONES;
@@ -510,85 +521,75 @@ function TasksCard({ d, index }: { d: Dashboard; index: number }) {
   );
 }
 
-function CycleCard({ index }: { index: number }) {
-  const me = useMe();
-  const q = useQuery({
-    queryKey: ["cycle"],
-    queryFn: () => unwrap(api.GET("/api/cycle")),
+function LibraryCard({ index }: { index: number }) {
+  const reading = useQuery({
+    queryKey: ["reading"],
+    queryFn: () => unwrap(api.GET("/api/reading")),
   });
-  const p = q.data?.find((x) => x.is_self) ?? q.data?.[0];
-  const pr = p?.prediction;
-  const who = p ? (p.is_self ? "Your" : `${p.name}'s`) : "";
+  const ram = useQuery({
+    queryKey: ["books", "ramayana-index"],
+    queryFn: loadRamayanaIndex,
+    staleTime: Infinity,
+  });
+  const kjv = useQuery({
+    queryKey: ["books", "kjv-index"],
+    queryFn: () => loadBibleIndex("kjv"),
+    staleTime: Infinity,
+  });
+  const last = reading.data?.progress[0];
+  const key = last ? bookFromApi(last.book) : null;
+  const marks = reading.data?.bookmarks.length ?? 0;
   return (
     <AreaCard
-      title={me.profile.gender === "female" ? "My cycle" : "Cycle care"}
-      icon={Flower2}
-      tone="cycle"
-      href="/cycle"
+      title="Library"
+      icon={BookOpen}
+      tone="library"
+      href="/library"
       index={index}
     >
-      {q.isPending ? (
+      {reading.isPending ? (
         <Skeleton className="h-16 w-full" />
-      ) : !p || !pr ? (
+      ) : last && key ? (
+        <>
+          <p className="text-xs text-muted-foreground">Continue reading</p>
+          <p className="font-serif text-lg leading-snug font-semibold">
+            {BOOKS[key].title}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {positionLabel(key, last.position, kjv.data, ram.data)}
+          </p>
+          {marks > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {marks} bookmark{marks === 1 ? "" : "s"} saved
+            </p>
+          )}
+          <Button
+            asChild
+            variant="outline"
+            className="mt-auto rounded-full bg-background/60"
+          >
+            <Link
+              href={`/library/${key}?at=${encodeURIComponent(last.position)}`}
+            >
+              <BookOpen /> Continue reading
+            </Link>
+          </Button>
+        </>
+      ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            Track your cycle or a loved one&apos;s, with gentle heads-ups.
+            A few quiet minutes with the Valmiki Ramayana or the Bible.
           </p>
           <Button
             asChild
             variant="outline"
             className="mt-auto rounded-full bg-background/60"
           >
-            <Link href="/cycle">
-              <Plus /> Start tracking
+            <Link href="/library">
+              <BookOpen /> Open the Library
             </Link>
           </Button>
         </>
-      ) : !pr.last_start ? (
-        <p className="text-sm text-muted-foreground">
-          Log {p.is_self ? "your" : `${p.name}'s`} last period to see estimates.
-        </p>
-      ) : (
-        <>
-          <BigNumber
-            value={
-              pr.on_period
-                ? `Day ${pr.cycle_day}`
-                : pr.late_by_days > 0
-                  ? `${pr.late_by_days}d late`
-                  : `${pr.days_until_next} days`
-            }
-            unit={
-              pr.on_period
-                ? "of period"
-                : pr.late_by_days > 0
-                  ? ""
-                  : "to next period"
-            }
-          />
-          <p className="text-sm text-muted-foreground">
-            {who} next period{" "}
-            {pr.next_start ? `around ${formatDay(pr.next_start)}` : ""}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Cycle day {pr.cycle_day} of {pr.cycle_days}
-            {pr.regularity ? ` · ${pr.regularity.toLowerCase()}` : ""}
-            {q.data && q.data.length > 1
-              ? ` · ${q.data.length} people tracked`
-              : ""}
-          </p>
-        </>
-      )}
-      {p && p.prediction.last_start === null && (
-        <Button
-          asChild
-          variant="outline"
-          className="mt-auto rounded-full bg-background/60"
-        >
-          <Link href="/cycle">
-            <Plus /> Log a period
-          </Link>
-        </Button>
       )}
     </AreaCard>
   );
@@ -730,8 +731,8 @@ export function TodayCards() {
         on("mood") && <StressCard key="stress" d={q.data} index={i++} />,
         on("habits") && <HabitsCard key="habits" d={q.data} index={i++} />,
         on("tasks") && <TasksCard key="tasks" d={q.data} index={i++} />,
-        on("cycle") && <CycleCard key="cycle" index={i++} />,
         on("gym") && <GymCard key="gym" index={i++} />,
+        on("library") && <LibraryCard key="library" index={i++} />,
       ].filter(Boolean)
     : [];
 
