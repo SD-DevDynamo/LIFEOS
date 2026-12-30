@@ -1,7 +1,14 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarHeart, HeartHandshake, Plus, Trash2 } from "lucide-react";
+import {
+  CalendarHeart,
+  ChevronDown,
+  HeartHandshake,
+  Plus,
+  Trash2,
+  User,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -31,6 +38,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -518,9 +531,41 @@ export function CyclePage() {
             : "Track your loved ones' cycles, so you can show up with care."
         }
         action={
-          <Button variant="outline" onClick={() => setAdding("other")}>
-            <Plus /> {female ? "Track someone else" : "Add a loved one"}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className="rounded-full bg-cycle text-white hover:bg-cycle/90">
+                <Plus /> Add <ChevronDown className="opacity-80" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              {!selfPerson && (
+                <DropdownMenuItem
+                  className="min-h-11 py-2"
+                  onSelect={() => setAdding("self")}
+                >
+                  <User className="text-cycle" />
+                  <span>
+                    <span className="block font-medium">Myself</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Track my own cycle
+                    </span>
+                  </span>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                className="min-h-11 py-2"
+                onSelect={() => setAdding("other")}
+              >
+                <HeartHandshake className="text-cycle" />
+                <span>
+                  <span className="block font-medium">A loved one</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Partner, sister, mother…
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         }
       />
 
