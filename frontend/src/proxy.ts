@@ -4,7 +4,15 @@ import { SESSION_COOKIE } from "@/lib/constants";
 
 // Pages that need a logged-in user. The real check happens on the server
 // (getMe); this is only a fast redirect when there is no cookie at all.
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/settings"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/onboarding",
+  "/settings",
+  "/health",
+  "/tasks",
+  "/habits",
+  "/mood",
+];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -37,5 +45,14 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/:path*", "/dashboard/:path*", "/onboarding/:path*", "/settings/:path*"],
+  matcher: [
+    "/api/:path*",
+    "/dashboard/:path*",
+    "/onboarding/:path*",
+    "/settings/:path*",
+    "/health/:path*",
+    "/tasks/:path*",
+    "/habits/:path*",
+    "/mood/:path*",
+  ],
 };

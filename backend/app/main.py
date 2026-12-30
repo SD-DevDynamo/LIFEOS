@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from app.config import get_settings
 from app.errors import install_error_handlers
 from app.origin_check import OriginCheckMiddleware
-from app.routers import auth, profile
+from app.routers import auth, dashboard, habits, health, profile, tasks
 from app.schemas.common import ErrorResponse
 
 settings = get_settings()
@@ -34,8 +34,14 @@ install_error_handlers(app)
 
 app.include_router(auth.router)
 app.include_router(profile.router)
+app.include_router(dashboard.router)
+app.include_router(health.water)
+app.include_router(health.sleep)
+app.include_router(health.mood)
+app.include_router(tasks.router)
+app.include_router(habits.router)
 
 
 @app.get("/api/health", tags=["meta"])
-def health() -> dict[str, str]:
+def health_check() -> dict[str, str]:
     return {"status": "ok"}

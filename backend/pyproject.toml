@@ -36,6 +36,8 @@ ignore = ["B008", "S101", "S105", "S106"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "B"]
+# Pydantic copies field defaults, so list defaults are safe there.
+"app/schemas/**" = ["RUF012"]
 
 [tool.mypy]
 python_version = "3.13"
