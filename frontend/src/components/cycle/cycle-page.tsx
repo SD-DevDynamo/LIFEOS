@@ -7,7 +7,6 @@ import {
   HandHeart,
   HeartHandshake,
   Plus,
-  Settings2,
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -19,9 +18,14 @@ import {
   ListSkeleton,
   PageHeader,
 } from "@/components/common/states";
-import { CycleCalendar, dayKinds } from "@/components/cycle/cycle-calendar";
 import { CycleGuide } from "@/components/cycle/cycle-guide";
-import { CycleRing } from "@/components/cycle/cycle-ring";
+import {
+  CycleHero,
+  CycleInsights,
+  DateCards,
+  PinkCalendar,
+  SelfCareTips,
+} from "@/components/cycle/cycle-view";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +50,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, errorMessage, unwrap, type Schemas } from "@/lib/api/client";
-import { addDays, formatDay, relativeDay, todayIn } from "@/lib/dates";
+import { addDays, relativeDay, todayIn } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 type Person = Schemas["PersonOut"];
@@ -87,34 +91,6 @@ const SELF_IDEAS = [
 
 function daysBetween(a: string, b: string) {
   return Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-}
-
-function statusText(p: Person, self: boolean): { big: string; small: string } {
-  const pr = p.prediction;
-  const her = self ? "your" : `${p.name}'s`;
-  if (!pr.last_start)
-    return {
-      big: "No periods logged yet",
-      small: `Log ${her} last period to see estimates.`,
-    };
-  if (pr.on_period)
-    return {
-      big: `Day ${pr.cycle_day} of period`,
-      small: `Started ${formatDay(pr.last_start)}.`,
-    };
-  if (pr.late_by_days > 0)
-    return {
-      big: `Expected ${pr.late_by_days} day${pr.late_by_days === 1 ? "" : "s"} ago`,
-      small: "Cycles vary. Log it when it starts.",
-    };
-  const n = pr.days_until_next ?? 0;
-  return {
-    big:
-      n === 0
-        ? "Period may start today"
-        : `Next period in ${n} day${n === 1 ? "" : "s"}`,
-    small: `Around ${formatDay(pr.next_start!)} · cycle day ${pr.cycle_day}`,
-  };
 }
 
 function PersonForm({
@@ -375,7 +351,6 @@ function PersonCard({ person, self }: { person: Person; self: boolean }) {
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const pr = person.prediction;
-  const status = statusText(person, self);
   const open = person.periods.find(
     (x) =>
       x.end_date === null && pr.on_period && x.start_date === pr.last_start,
@@ -385,13 +360,6 @@ function PersonCard({ person, self }: { person: Person; self: boolean }) {
     (pr.days_until_next !== null &&
       pr.days_until_next <= 3 &&
       pr.last_start !== null);
-  const fertile: [number, number] | null =
-    self && pr.last_start && pr.fertile_start && pr.fertile_end
-      ? [
-          daysBetween(pr.last_start, pr.fertile_start) + 1,
-          daysBetween(pr.last_start, pr.fertile_end) + 1,
-        ]
-      : null;
 
   const endToday = useMutation({
     mutationFn: () =>
@@ -431,218 +399,86 @@ function PersonCard({ person, self }: { person: Person; self: boolean }) {
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const kinds = dayKinds(person, self);
-  const nextDays = Array.from({ length: 5 }, (_, i) => addDays(today, i));
-  const DAY_TEXT = {
-    period: "Period",
-    predicted: "Period likely",
-    fertile: "Fertile",
-  } as const;
+  const [exploring, setExploring] = useState(false);
+
+  const history =
+    person.periods.length === 0 ? (
+      <p className="text-sm text-muted-foreground">No periods logged yet.</p>
+    ) : (
+      <ul className="divide-y rounded-xl border bg-background/60 text-sm">
+        {person.periods.slice(0, 12).map((x) => (
+          <li key={x.id} className="flex items-center gap-2 px-3 py-1.5">
+            <span className="flex-1">
+              {relativeDay(x.start_date, today)}
+              <span className="text-muted-foreground">
+                {x.end_date
+                  ? ` · ${daysBetween(x.start_date, x.end_date) + 1} days`
+                  : " · ongoing"}
+                {x.flow ? ` · ${x.flow}` : ""}
+                {x.symptoms.length ? ` · ${x.symptoms.join(", ")}` : ""}
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Delete this period"
+              onClick={() => delPeriod.mutate(x.id)}
+            >
+              <Trash2 />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    );
 
   return (
-    <div className="space-y-6">
-      {/* Top: name, cycle ring and status, small calendar */}
-      <section
-        aria-label={self ? "My cycle" : `${person.name}'s cycle`}
-        className="animate-rise relative overflow-hidden rounded-3xl border bg-card p-5 shadow-sm sm:p-6"
-      >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "radial-gradient(55% 90% at 0% 0%, color-mix(in oklch, var(--area-cycle) 22%, transparent), transparent 70%)",
-          }}
+    <div className="space-y-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <CycleHero
+          person={person}
+          self={self}
+          onLog={() => setLogging(true)}
+          onSettings={() => setEditing(true)}
+          onEndToday={() => endToday.mutate()}
+          canEndToday={!!open}
         />
-        <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-          <div>
-            <div className="mb-4 flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-xl font-semibold tracking-tight">
-                  {self ? "My cycle" : person.name}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {self
-                    ? "Only you can see this."
-                    : (person.relation ?? "Someone you care about")}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={`Settings for ${person.name}`}
-                onClick={() => setEditing(true)}
-              >
-                <Settings2 />
-              </Button>
-            </div>
-            <div className="flex flex-col items-center gap-5 sm:flex-row">
-              <CycleRing
-                cycleDays={pr.cycle_days}
-                periodDays={pr.period_days}
-                cycleDay={pr.last_start ? pr.cycle_day : null}
-                fertile={fertile}
-              />
-              <div className="space-y-1 text-center sm:text-left">
-                <p className="text-2xl font-semibold tracking-tight">
-                  {status.big}
-                </p>
-                <p className="text-sm text-muted-foreground">{status.small}</p>
-                {fertile && pr.fertile_start && pr.fertile_end && (
-                  <p className="text-sm text-muted-foreground">
-                    Estimated fertile window: {formatDay(pr.fertile_start)} –{" "}
-                    {formatDay(pr.fertile_end)}
-                  </p>
+        <DateCards person={person} self={self} today={today} />
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+        <PinkCalendar person={person} self={self} today={today} />
+        <div className="space-y-5">
+          <CycleInsights person={person} history={history} />
+          {soon && (
+            <div className="rounded-3xl border border-cycle/30 bg-cycle/10 p-5 text-sm">
+              <p className="mb-2 flex items-center gap-2 font-semibold">
+                {self ? (
+                  <Flower2 className="size-4 text-cycle" aria-hidden />
+                ) : (
+                  <HandHeart className="size-4 text-cycle" aria-hidden />
                 )}
-                <p className="text-xs text-muted-foreground">
-                  {pr.based_on_cycles > 0
-                    ? `Based on ${pr.based_on_cycles} logged cycle${pr.based_on_cycles === 1 ? "" : "s"} (${pr.cycle_days} days on average).`
-                    : `Using a usual ${pr.cycle_days}-day cycle until more is logged.`}
-                </p>
-              </div>
+                {self
+                  ? "Be gentle with yourself"
+                  : `Little ways to care for ${person.name}`}
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                {(self ? SELF_IDEAS : CARE_IDEAS).slice(0, 4).map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
             </div>
-          </div>
-          <div className="rounded-2xl border bg-background/60 p-3 lg:w-[19rem]">
-            <CycleCalendar person={person} today={today} />
-          </div>
+          )}
+          <SelfCareTips
+            self={self}
+            open={exploring}
+            onToggle={() => setExploring((v) => !v)}
+          >
+            <CycleGuide
+              compact
+              defaultAudience={self ? "self" : "loved"}
+              self={self ? person : undefined}
+            />
+          </SelfCareTips>
         </div>
-      </section>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        {/* Left: everything about this person */}
-        <Card className="relative overflow-hidden">
-          <CardContent className="relative space-y-5">
-            <div>
-              <h3 className="mb-2 text-sm font-semibold">Next 5 days</h3>
-              <ol className="grid grid-cols-5 gap-1.5">
-                {nextDays.map((d, i) => {
-                  const k = kinds.get(d);
-                  const [yy, mm, dd] = d.split("-").map(Number);
-                  const wd = new Intl.DateTimeFormat(undefined, {
-                    weekday: "short",
-                    timeZone: "UTC",
-                  }).format(new Date(Date.UTC(yy, mm - 1, dd)));
-                  return (
-                    <li
-                      key={d}
-                      className={cn(
-                        "flex flex-col items-center rounded-xl border px-1 py-2 text-center",
-                        k === "period" && "border-cycle bg-cycle text-white",
-                        k === "predicted" &&
-                          "border-2 border-dashed border-cycle",
-                        k === "fertile" && "bg-cycle/15",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "text-[11px]",
-                          k === "period"
-                            ? "text-white/80"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {i === 0 ? "Today" : wd}
-                      </span>
-                      <span className="text-lg font-semibold tabular-nums">
-                        {dd}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-[10px] leading-tight",
-                          k === "period"
-                            ? "text-white/90"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {k ? DAY_TEXT[k] : "Regular"}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() => setLogging(true)}
-                className="bg-cycle text-white hover:bg-cycle/90"
-              >
-                <Plus /> Log a period
-              </Button>
-              {open && (
-                <Button
-                  variant="outline"
-                  onClick={() => endToday.mutate()}
-                  disabled={endToday.isPending}
-                >
-                  It ended today
-                </Button>
-              )}
-            </div>
-
-            {soon && (
-              <div className="rounded-xl bg-cycle/10 p-4 text-sm">
-                <p className="mb-2 flex items-center gap-2 font-medium">
-                  {self ? (
-                    <Flower2 className="size-4 text-cycle" aria-hidden />
-                  ) : (
-                    <HandHeart className="size-4 text-cycle" aria-hidden />
-                  )}
-                  {self
-                    ? "Be gentle with yourself"
-                    : `Little ways to care for ${person.name}`}
-                </p>
-                <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-                  {(self ? SELF_IDEAS : CARE_IDEAS).slice(0, 4).map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {person.periods.length > 0 && (
-              <div>
-                <p className="mb-2 text-sm font-medium">History</p>
-                <ul className="divide-y rounded-xl border bg-background/60 text-sm">
-                  {person.periods.slice(0, 8).map((x) => (
-                    <li
-                      key={x.id}
-                      className="flex items-center gap-2 px-3 py-1.5"
-                    >
-                      <span className="flex-1">
-                        {relativeDay(x.start_date, today)}
-                        <span className="text-muted-foreground">
-                          {x.end_date
-                            ? ` · ${daysBetween(x.start_date, x.end_date) + 1} days`
-                            : " · ongoing"}
-                          {x.flow ? ` · ${x.flow}` : ""}
-                          {x.symptoms.length
-                            ? ` · ${x.symptoms.join(", ")}`
-                            : ""}
-                        </span>
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Delete this period"
-                        onClick={() => delPeriod.mutate(x.id)}
-                      >
-                        <Trash2 />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Right: the wellness guide */}
-        <CycleGuide
-          compact
-          defaultAudience={self ? "self" : "loved"}
-          self={self ? person : undefined}
-        />
       </div>
 
       <Dialog open={logging} onOpenChange={setLogging}>

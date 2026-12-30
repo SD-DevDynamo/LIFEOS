@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from itertools import pairwise
-from statistics import mean
+from statistics import mean, pstdev
 
 # ---------- menstrual cycle ----------
 
@@ -30,6 +30,18 @@ class CyclePrediction:
     fertile_start: date | None
     fertile_end: date | None
     late_by_days: int  # 0 unless the predicted start has passed with nothing logged
+    variation_days: int | None  # typical +/- around the average cycle; needs 2+ cycles
+    regularity: str | None  # "Very regular" ... "Irregular"; None = not enough data
+
+
+def regularity_label(variation: int) -> str:
+    if variation <= 2:
+        return "Very regular"
+    if variation <= 4:
+        return "Regular"
+    if variation <= 7:
+        return "Somewhat irregular"
+    return "Irregular"
 
 
 def predict_cycle(
@@ -51,8 +63,13 @@ def predict_cycle(
     ][-6:]
     period_len = round(mean(lengths)) if lengths else usual_period
 
+    variation = round(pstdev(gaps)) if len(gaps) >= 2 else None
+    regularity = regularity_label(variation) if variation is not None else None
+
     if not starts:
-        return CyclePrediction(cycle, period_len, 0, None, None, None, None, False, None, None, 0)
+        return CyclePrediction(
+            cycle, period_len, 0, None, None, None, None, False, None, None, 0, None, None
+        )
 
     last = starts[-1]
     last_period = max((p for p in periods if p.start == last), key=lambda p: p.end or p.start)
@@ -83,6 +100,8 @@ def predict_cycle(
         fertile_start=ovulation - timedelta(days=5),
         fertile_end=ovulation + timedelta(days=1),
         late_by_days=late,
+        variation_days=variation,
+        regularity=regularity,
     )
 
 

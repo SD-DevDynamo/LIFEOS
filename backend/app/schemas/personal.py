@@ -100,6 +100,8 @@ class PredictionOut(ApiModel):
     fertile_start: date | None
     fertile_end: date | None
     late_by_days: int
+    variation_days: int | None
+    regularity: str | None
 
 
 class PersonOut(ApiModel):

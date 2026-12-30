@@ -108,7 +108,7 @@ function Shell({ children }: { children: ReactNode }) {
           <Logo href="/dashboard" />
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-12">
+        <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-28 md:px-6 md:pt-8 md:pb-12 xl:px-10">
           {children}
         </main>
       </div>

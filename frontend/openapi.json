@@ -1734,6 +1734,28 @@
           "period_days": {
             "title": "Period Days",
             "type": "integer"
+          },
+          "regularity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Regularity"
+          },
+          "variation_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variation Days"
           }
         },
         "required": [
@@ -1747,7 +1769,9 @@
           "on_period",
           "fertile_start",
           "fertile_end",
-          "late_by_days"
+          "late_by_days",
+          "variation_days",
+          "regularity"
         ],
         "title": "PredictionOut",
         "type": "object"

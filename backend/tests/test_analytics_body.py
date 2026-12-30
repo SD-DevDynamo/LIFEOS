@@ -70,3 +70,21 @@ def test_bmi_values_and_categories():
     assert b2.asian_category == "Above the healthy range"
     assert bmi(Decimal("50"), Decimal("175")).category == "Below the healthy range"
     assert bmi(Decimal("100"), Decimal("175")).category == "Well above the healthy range"
+
+
+def test_regularity_needs_two_cycles():
+    one = predict_cycle(
+        [Period(D, None), Period(D + timedelta(days=28), None)], 28, 5, D + timedelta(days=30)
+    )
+    assert one.regularity is None and one.variation_days is None
+    starts = [0, 28, 57, 84, 113]
+    p = predict_cycle(
+        [Period(D + timedelta(days=s), None) for s in starts], 28, 5, D + timedelta(days=115)
+    )
+    assert p.variation_days == 1
+    assert p.regularity == "Very regular"
+    wild = [0, 22, 58, 80, 120]
+    q = predict_cycle(
+        [Period(D + timedelta(days=s), None) for s in wild], 28, 5, D + timedelta(days=121)
+    )
+    assert q.regularity == "Irregular"

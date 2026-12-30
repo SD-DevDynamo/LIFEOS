@@ -1346,6 +1346,10 @@ export interface components {
             on_period: boolean;
             /** Period Days */
             period_days: number;
+            /** Regularity */
+            regularity: string | null;
+            /** Variation Days */
+            variation_days: number | null;
         };
         /** ProfileOut */
         ProfileOut: {
