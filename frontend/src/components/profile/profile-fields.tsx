@@ -216,6 +216,10 @@ const MODULE_COLOURS: Record<ModuleKey, string> = {
   habits: "bg-habits",
   mood: "bg-mood",
   goals: "bg-goals",
+  gym: "bg-gym",
+  cycle: "bg-cycle",
+  diary: "bg-diary",
+  library: "bg-library",
 };
 
 export function ModulesField<T extends FieldValues>({ control, name }: NameProps<T>) {

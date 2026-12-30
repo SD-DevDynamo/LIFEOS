@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import EmailStr, Field, field_validator
 
 from app.schemas.common import ApiModel, ShortText
-from app.schemas.profile import check_timezone
+from app.schemas.profile import Age, Gender, check_timezone
 from app.security import MAX_PASSWORD_LENGTH
 
 Password = Annotated[str, Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)]
@@ -21,6 +21,8 @@ class SignupRequest(ApiModel):
     password: Password
     timezone: str | None = None
     remember_me: bool = False
+    gender: Gender
+    age: Age
 
     _email = field_validator("email")(_lower_email)
 

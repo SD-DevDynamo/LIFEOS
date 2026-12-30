@@ -63,6 +63,8 @@ def signup(body: SignupRequest, request: Request, response: Response, db: DbSess
         email=body.email,
         password=body.password,
         timezone=body.timezone,
+        gender=body.gender,
+        age=body.age,
         remember_me=body.remember_me,
         ip=client_ip(request),
         user_agent=user_agent(request),

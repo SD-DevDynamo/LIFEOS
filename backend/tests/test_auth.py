@@ -27,7 +27,19 @@ def test_signup_creates_user_profile_categories_and_session(client, db: Session)
         "timezone": "Europe/London",
         "currency": "INR",
         "theme": "system",
-        "enabled_modules": ["health", "money", "tasks", "study", "habits", "mood", "goals"],
+        "enabled_modules": [
+            "health",
+            "money",
+            "tasks",
+            "study",
+            "habits",
+            "mood",
+            "goals",
+            "gym",
+            "cycle",
+            "diary",
+            "library",
+        ],
         "show_weight": False,
         "targets": {
             "sleep_minutes": 480,
@@ -36,6 +48,9 @@ def test_signup_creates_user_profile_categories_and_session(client, db: Session)
             "study_minutes": 120,
         },
         "onboarded": False,
+        "gender": "female",
+        "age": 22,
+        "height_cm": None,
     }
 
     user = db.scalar(select(User))
@@ -67,7 +82,13 @@ def test_signup_creates_user_profile_categories_and_session(client, db: Session)
 def test_signup_cookie_flags(client):
     res = client.post(
         "/api/auth/signup",
-        json={"name": "Asha", "email": "a@example.com", "password": PASSWORD},
+        json={
+            "gender": "male",
+            "age": 22,
+            "name": "Asha",
+            "email": "a@example.com",
+            "password": PASSWORD,
+        },
     )
     cookie = res.headers["set-cookie"]
     assert "HttpOnly" in cookie
@@ -79,7 +100,14 @@ def test_signup_cookie_flags(client):
 def test_remember_me_lasts_30_days(client):
     res = client.post(
         "/api/auth/signup",
-        json={"name": "Asha", "email": "a@example.com", "password": PASSWORD, "remember_me": True},
+        json={
+            "gender": "male",
+            "age": 22,
+            "name": "Asha",
+            "email": "a@example.com",
+            "password": PASSWORD,
+            "remember_me": True,
+        },
     )
     assert "Max-Age=2592000" in res.headers["set-cookie"]
 
@@ -87,7 +115,14 @@ def test_remember_me_lasts_30_days(client):
 def test_signup_duplicate_email(client, new_client):
     signup(client)
     res = new_client().post(
-        "/api/auth/signup", json={"name": "B", "email": "ASHA@example.com", "password": PASSWORD}
+        "/api/auth/signup",
+        json={
+            "gender": "male",
+            "age": 22,
+            "name": "B",
+            "email": "ASHA@example.com",
+            "password": PASSWORD,
+        },
     )
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "email_taken"
@@ -104,7 +139,14 @@ def test_signup_duplicate_email(client, new_client):
 )
 def test_signup_rejects_bad_passwords(client, password, field_msg):
     res = client.post(
-        "/api/auth/signup", json={"name": "Asha", "email": "a@example.com", "password": password}
+        "/api/auth/signup",
+        json={
+            "gender": "male",
+            "age": 22,
+            "name": "Asha",
+            "email": "a@example.com",
+            "password": password,
+        },
     )
     assert res.status_code == 422
     err = res.json()["error"]
@@ -119,7 +161,14 @@ def test_signup_does_not_force_symbols(client):
 def test_signup_validates_email_and_timezone(client):
     res = client.post(
         "/api/auth/signup",
-        json={"name": "A", "email": "not-an-email", "password": PASSWORD, "timezone": "Mars/Base"},
+        json={
+            "gender": "male",
+            "age": 22,
+            "name": "A",
+            "email": "not-an-email",
+            "password": PASSWORD,
+            "timezone": "Mars/Base",
+        },
     )
     fields = res.json()["error"]["fields"]
     assert res.status_code == 422
@@ -407,7 +456,14 @@ def test_forgot_password_hidden_in_production_without_smtp(client, monkeypatch):
 def test_post_without_matching_origin_is_blocked(new_client):
     evil = new_client(Origin="https://evil.example")
     res = evil.post(
-        "/api/auth/signup", json={"name": "A", "email": "a@example.com", "password": PASSWORD}
+        "/api/auth/signup",
+        json={
+            "gender": "male",
+            "age": 22,
+            "name": "A",
+            "email": "a@example.com",
+            "password": PASSWORD,
+        },
     )
     assert res.status_code == 403
     assert res.json()["error"]["code"] == "bad_origin"

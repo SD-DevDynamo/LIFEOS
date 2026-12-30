@@ -88,7 +88,15 @@ def signup(
     c: TestClient, email: str = "asha@example.com", password: str = PASSWORD, **extra: Any
 ) -> dict[str, Any]:
     res = c.post(
-        "/api/auth/signup", json={"name": "Asha", "email": email, "password": password, **extra}
+        "/api/auth/signup",
+        json={
+            "name": "Asha",
+            "email": email,
+            "password": password,
+            "gender": "female",
+            "age": 22,
+            **extra,
+        },
     )
     assert res.status_code == 201, res.text
     return dict(res.json())

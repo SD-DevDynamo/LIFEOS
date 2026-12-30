@@ -1,6 +1,8 @@
 "use client";
 
-import { Droplet, Moon } from "lucide-react";
+import { Droplet, Moon, Scale } from "lucide-react";
+
+import { BodyPanel } from "@/components/health/body-panel";
 
 import { SleepPanel } from "@/components/health/sleep-panel";
 import { WaterPanel } from "@/components/health/water-panel";
@@ -16,12 +18,18 @@ export function HealthTabs() {
         <TabsTrigger value="sleep" className="px-4">
           <Moon className="text-health" aria-hidden /> Sleep
         </TabsTrigger>
+        <TabsTrigger value="body" className="px-4">
+          <Scale className="text-health" aria-hidden /> Body &amp; BMI
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="water">
         <WaterPanel />
       </TabsContent>
       <TabsContent value="sleep">
         <SleepPanel />
+      </TabsContent>
+      <TabsContent value="body">
+        <BodyPanel />
       </TabsContent>
     </Tabs>
   );

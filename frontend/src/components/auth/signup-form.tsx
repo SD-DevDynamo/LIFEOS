@@ -14,6 +14,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { api, unwrap } from "@/lib/api/client";
 import { applyServerErrors, passwordRules } from "@/lib/forms";
+import { cn } from "@/lib/utils";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Tell us what to call you.").max(200),
@@ -22,6 +23,12 @@ const schema = z.object({
     .string()
     .min(passwordRules.min, `Use at least ${passwordRules.min} characters.`)
     .max(passwordRules.max, `Use at most ${passwordRules.max} characters.`),
+  gender: z.enum(["male", "female"], { error: "Choose one." }),
+  age: z
+    .number({ error: "Enter your age." })
+    .int("Whole years only.")
+    .min(10, "You need to be at least 10.")
+    .max(110, "Please check your age."),
   remember_me: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
@@ -39,7 +46,14 @@ export function SignupForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", password: "", remember_me: false },
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      remember_me: false,
+      gender: undefined as unknown as "male",
+      age: Number.NaN,
+    },
   });
 
   async function onSubmit(values: Values) {
@@ -112,6 +126,56 @@ export function SignupForm() {
             </Field>
           )}
         />
+        <div className="grid grid-cols-[1fr_7rem] gap-4">
+          <Controller
+            name="gender"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel id="gender-label">Gender</FieldLabel>
+                <div role="radiogroup" aria-labelledby="gender-label" className="grid grid-cols-2 gap-2">
+                  {(["male", "female"] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      role="radio"
+                      aria-checked={field.value === g}
+                      onClick={() => field.onChange(g)}
+                      className={cn(
+                        "h-11 rounded-lg border text-sm font-medium capitalize transition-colors sm:h-9",
+                        field.value === g ? "border-primary bg-accent text-accent-foreground" : "hover:bg-muted",
+                      )}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+          <Controller
+            name="age"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="age">Age</FieldLabel>
+                <Input
+                  id="age"
+                  type="number"
+                  inputMode="numeric"
+                  min={10}
+                  max={110}
+                  value={Number.isFinite(field.value) ? field.value : ""}
+                  onChange={(e) => field.onChange(e.target.value === "" ? Number.NaN : Number(e.target.value))}
+                  onBlur={field.onBlur}
+                  aria-invalid={fieldState.invalid}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        </div>
         <Controller
           name="remember_me"
           control={form.control}

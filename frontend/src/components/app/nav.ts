@@ -1,5 +1,9 @@
 import {
+  BookLock,
+  BookOpen,
   CheckSquare,
+  Dumbbell,
+  Flower2,
   HeartPulse,
   LayoutDashboard,
   Settings,
@@ -27,6 +31,10 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/tasks", label: "Tasks", icon: CheckSquare, module: "tasks", colour: "text-tasks" },
   { href: "/habits", label: "Habits", icon: Sparkles, module: "habits", colour: "text-habits" },
   { href: "/mood", label: "Mood", icon: Smile, module: "mood", colour: "text-mood" },
+  { href: "/gym", label: "Gym", icon: Dumbbell, module: "gym", colour: "text-gym" },
+  { href: "/cycle", label: "Cycle care", icon: Flower2, module: "cycle", colour: "text-cycle" },
+  { href: "/diary", label: "Diary", icon: BookLock, module: "diary", colour: "text-diary" },
+  { href: "/library", label: "Library", icon: BookOpen, module: "library", colour: "text-library" },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [{ href: "/settings", label: "Settings", icon: Settings }];

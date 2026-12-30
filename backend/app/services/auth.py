@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.errors import AppError, not_found
 from app.models import Category, LoginAttempt, PasswordResetToken, Profile, User, UserSession
 from app.models.money import DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES
+from app.models.profile import ALL_MODULES
 from app.security import (
     dummy_hash,
     hash_password,
@@ -23,6 +24,9 @@ from app.security import (
     verify_password,
 )
 from app.services import mailer
+from app.services.habits import add_default_habits
+from app.services.profile import birth_year_from_age
+from app.timeutil import today_in
 
 log = logging.getLogger("lifeos.auth")
 
@@ -33,6 +37,7 @@ ATTEMPT_RETENTION = timedelta(days=30)
 LAST_USED_RESOLUTION = timedelta(minutes=5)
 
 WRONG_LOGIN = "Email or password is incorrect"
+DEFAULT_TIMEZONE = "Asia/Kolkata"  # same as the schema default
 
 
 def now() -> datetime:
@@ -144,6 +149,8 @@ def signup(
     email: str,
     password: str,
     timezone: str | None,
+    gender: str,
+    age: int,
     remember_me: bool,
     ip: str | None,
     user_agent: str | None,
@@ -157,10 +164,16 @@ def signup(
         # User, profile and default categories are created in one transaction.
         db.add(user)
         db.flush()
-        profile = Profile(user_id=user.id, name=name)
-        if timezone:
-            profile.timezone = timezone
+        profile = Profile(
+            user_id=user.id,
+            name=name,
+            enabled_modules=list(ALL_MODULES),
+            gender=gender,
+            birth_year=birth_year_from_age(age),
+            timezone=timezone or DEFAULT_TIMEZONE,
+        )
         db.add(profile)
+        add_default_habits(db, user.id, today_in(profile.timezone))
         db.add_all(
             [Category(user_id=user.id, name=n, kind="expense") for n in DEFAULT_EXPENSE_CATEGORIES]
             + [Category(user_id=user.id, name=n, kind="income") for n in DEFAULT_INCOME_CATEGORIES]

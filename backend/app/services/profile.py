@@ -30,7 +30,19 @@ def profile_out(p: Profile) -> ProfileOut:
             study_minutes=p.study_target_minutes,
         ),
         onboarded=p.onboarded_at is not None,
+        gender=p.gender,
+        age=age_from_birth_year(p.birth_year),
+        height_cm=p.height_cm,
     )
+
+
+def age_from_birth_year(birth_year: int | None) -> int | None:
+    # Only the year is stored, so this can be one year high before the birthday.
+    return None if birth_year is None else datetime.now(UTC).year - birth_year
+
+
+def birth_year_from_age(age: int) -> int:
+    return datetime.now(UTC).year - age
 
 
 def me_response(user: User, profile: Profile) -> MeResponse:
@@ -40,9 +52,20 @@ def me_response(user: User, profile: Profile) -> MeResponse:
 def update_profile(db: Session, user_id: uuid.UUID, data: ProfileUpdate) -> Profile:
     p = get_profile(db, user_id)
     fields = data.model_dump(exclude_unset=True, exclude_none=True)
-    for key in ("name", "timezone", "currency", "theme", "enabled_modules", "show_weight"):
+    for key in (
+        "name",
+        "timezone",
+        "currency",
+        "theme",
+        "enabled_modules",
+        "show_weight",
+        "gender",
+        "height_cm",
+    ):
         if key in fields:
             setattr(p, key, fields[key])
+    if data.age is not None:
+        p.birth_year = birth_year_from_age(data.age)
     if data.targets is not None:
         t = data.targets
         if t.sleep_minutes is not None:

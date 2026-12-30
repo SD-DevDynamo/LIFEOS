@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
@@ -7,7 +8,22 @@ from pydantic import Field, field_validator
 from app.models.profile import ALL_MODULES
 from app.schemas.common import ApiModel, ShortText
 
-Module = Literal["health", "money", "tasks", "study", "habits", "mood", "goals"]
+Module = Literal[
+    "health",
+    "money",
+    "tasks",
+    "study",
+    "habits",
+    "mood",
+    "goals",
+    "gym",
+    "cycle",
+    "diary",
+    "library",
+]
+Gender = Literal["male", "female"]
+Age = Annotated[int, Field(ge=10, le=110)]
+HeightCm = Annotated[Decimal, Field(ge=50, le=272, max_digits=4, decimal_places=1)]
 Theme = Literal["light", "dark", "system"]
 
 
@@ -42,6 +58,9 @@ class ProfileOut(ApiModel):
     show_weight: bool
     targets: Targets
     onboarded: bool
+    gender: Gender | None
+    age: int | None
+    height_cm: Decimal | None
 
 
 class UserOut(ApiModel):
@@ -70,6 +89,9 @@ class ProfileUpdate(ApiModel):
     show_weight: bool | None = None
     targets: TargetsUpdate | None = None
     onboarded: Literal[True] | None = None
+    gender: Gender | None = None
+    age: Age | None = None
+    height_cm: HeightCm | None = None
 
     @field_validator("timezone")
     @classmethod

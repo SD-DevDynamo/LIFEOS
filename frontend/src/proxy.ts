@@ -12,6 +12,10 @@ const PROTECTED_PREFIXES = [
   "/tasks",
   "/habits",
   "/mood",
+  "/gym",
+  "/cycle",
+  "/diary",
+  "/library",
 ];
 
 export function proxy(request: NextRequest) {
@@ -54,5 +58,9 @@ export const config = {
     "/tasks/:path*",
     "/habits/:path*",
     "/mood/:path*",
+    "/gym/:path*",
+    "/cycle/:path*",
+    "/diary/:path*",
+    "/library/:path*",
   ],
 };

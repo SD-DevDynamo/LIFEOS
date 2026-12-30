@@ -259,9 +259,9 @@ def test_habit_archive_keeps_history(asha):
     h = asha.post("/api/habits", json={"name": "Stretch"}).json()
     asha.put(f"/api/habits/{h['id']}/logs/{today}", json={})
     asha.patch(f"/api/habits/{h['id']}", json={"archived": True})
-    assert asha.get("/api/habits").json() == []
+    assert "Stretch" not in [x["name"] for x in asha.get("/api/habits").json()]
     archived = asha.get("/api/habits?include_archived=true").json()
-    assert archived[0]["archived_at"] is not None
+    assert next(x for x in archived if x["name"] == "Stretch")["archived_at"] is not None
     logs = asha.get(f"/api/habits/{h['id']}/logs?from={today}&to={today}").json()
     assert len(logs) == 1
 
@@ -288,8 +288,9 @@ def test_dashboard_for_new_user_is_empty_not_zero(asha):
     assert d["water"] == {"total_ml": 0, "target_ml": 2000, "last_entry": None}
     assert d["sleep"] is None
     assert d["mood"] is None
-    assert d["habits"] == []
+    assert sorted(h["name"] for h in d["habits"]) == ["Gym", "Meditation", "Yoga"]  # defaults
     assert d["tasks"] == {"due_today": [], "overdue_count": 0}
+    assert d["stress"] is None
     assert d["timezone"] == "Asia/Kolkata"
 
 
@@ -340,7 +341,7 @@ def test_user_a_cannot_read_change_or_delete_user_b_rows(asha, new_client, area)
     if area == "tasks":
         assert asha.get("/api/tasks?view=today").json() == []
     else:
-        assert asha.get(f"/api/{area}").json() == []
+        assert all(r["id"] != target for r in asha.get(f"/api/{area}").json())
 
     assert asha.patch(f"/api/{area}/{target}", json=PATCH_BODIES[area]).status_code == 404
     assert asha.delete(f"/api/{area}/{target}").status_code == 404
@@ -375,7 +376,8 @@ def test_user_a_cannot_link_or_log_against_user_b(asha, new_client):
     # A's dashboard shows none of B's data.
     d = asha.get("/api/dashboard").json()
     assert d["water"]["total_ml"] == 0
-    assert d["habits"] == [] and d["tasks"]["due_today"] == []
+    assert all(h["id"] != rows["habits"] for h in d["habits"])
+    assert d["tasks"]["due_today"] == []
 
 
 def test_user_id_in_body_is_rejected(asha, new_client):

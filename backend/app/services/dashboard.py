@@ -10,6 +10,7 @@ from app.schemas.dashboard import DashboardOut, MoodToday, TasksToday, WaterToda
 from app.services import habits as habit_svc
 from app.services import health as health_svc
 from app.services import tasks as task_svc
+from app.services import wellbeing as wellbeing_svc
 from app.services.profile import get_profile
 from app.timeutil import today_in
 
@@ -81,4 +82,5 @@ def dashboard(db: Session, user_id: uuid.UUID) -> DashboardOut:
             due_today=task_svc.list_tasks(db, user_id, "today", limit=50, offset=0),
             overdue_count=int(overdue or 0),
         ),
+        stress=wellbeing_svc.today_daily(db, user_id, today),
     )

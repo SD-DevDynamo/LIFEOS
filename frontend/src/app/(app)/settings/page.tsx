@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AboutSettings } from "@/components/settings/about-settings";
 import { ProfileSettings, ThemeSettings } from "@/components/settings/profile-settings";
 import { ChangePassword, Devices } from "@/components/settings/security-settings";
 
@@ -13,6 +14,7 @@ export default function SettingsPage() {
         <p className="mt-1 text-muted-foreground">Make LifeOS fit the way you live.</p>
       </header>
       <ProfileSettings />
+      <AboutSettings />
       <ThemeSettings />
       <ChangePassword />
       <Devices />

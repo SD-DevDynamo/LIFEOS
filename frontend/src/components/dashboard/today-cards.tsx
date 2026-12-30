@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CheckSquare, Droplet, Moon, Plus, Smile, Sparkles, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, CheckSquare, Droplet, Moon, Plus, Smile, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/common/states";
 import { DashboardHero } from "@/components/dashboard/hero";
 import { WaterGlass } from "@/components/dashboard/water-glass";
 import { HabitCheck } from "@/components/habits/habit-check";
+import { LevelMeter } from "@/components/stress/stress-panel";
 import { MOOD_LABELS } from "@/components/mood/mood-form";
 import { useQuickAdd } from "@/components/quick-add/quick-add";
 import { Button } from "@/components/ui/button";
@@ -203,6 +204,28 @@ function MoodCard({ d, index }: { d: Dashboard; index: number }) {
   );
 }
 
+function StressCard({ d, index }: { d: Dashboard; index: number }) {
+  return (
+    <AreaCard title="How was your day?" icon={Activity} tone="mood" href="/mood?tab=stress" index={index}>
+      {d.stress ? (
+        <>
+          <LevelMeter result={d.stress} />
+          {d.stress.tip && <p className="text-sm text-muted-foreground">{d.stress.tip}</p>}
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">Six quick questions to see how stressed you are today.</p>
+          <Button asChild variant="outline" className="mt-auto rounded-full bg-background/60">
+            <Link href="/mood?tab=stress">
+              <Activity /> Check in
+            </Link>
+          </Button>
+        </>
+      )}
+    </AreaCard>
+  );
+}
+
 function HabitsCard({ d, index }: { d: Dashboard; index: number }) {
   const due = d.habits.filter((h) => h.stats.due_today || h.stats.done_today);
   const done = due.filter((h) => h.stats.done_today).length;
@@ -303,7 +326,8 @@ function isBrandNew(d: Dashboard) {
     !d.mood &&
     d.habits.length === 0 &&
     d.tasks.due_today.length === 0 &&
-    d.tasks.overdue_count === 0
+    d.tasks.overdue_count === 0 &&
+    !d.stress
   );
 }
 
@@ -363,6 +387,7 @@ export function TodayCards() {
         on("health") && <WaterCard key="water" d={q.data} index={i++} />,
         on("health") && <SleepCard key="sleep" d={q.data} index={i++} />,
         on("mood") && <MoodCard key="mood" d={q.data} index={i++} />,
+        on("mood") && <StressCard key="stress" d={q.data} index={i++} />,
         on("habits") && <HabitsCard key="habits" d={q.data} index={i++} />,
         on("tasks") && <TasksCard key="tasks" d={q.data} index={i++} />,
       ].filter(Boolean)

@@ -4,6 +4,7 @@ from app.schemas.common import ApiModel
 from app.schemas.habits import HabitOut
 from app.schemas.health import MoodOut, SleepOut, WaterOut
 from app.schemas.tasks import TaskOut
+from app.schemas.wellbeing import StressOut
 
 
 class WaterToday(ApiModel):
@@ -32,3 +33,4 @@ class DashboardOut(ApiModel):
     mood: MoodToday | None
     habits: list[HabitOut]
     tasks: TasksToday
+    stress: StressOut | None

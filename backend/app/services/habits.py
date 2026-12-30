@@ -22,6 +22,29 @@ from app.schemas.habits import (
 from app.services.common import get_owned, user_timezone
 from app.timeutil import now_utc, today_in
 
+DEFAULT_HABITS: tuple[tuple[str, str, int | None], ...] = (
+    # (name, schedule_type, times_per_week)
+    ("Gym", "times_per_week", 4),
+    ("Yoga", "daily", None),
+    ("Meditation", "daily", None),
+)
+
+
+def add_default_habits(db: Session, user_id: uuid.UUID, starts_on: date) -> None:
+    """Gym, Yoga and Meditation for a new account. The caller commits."""
+    db.add_all(
+        Habit(
+            user_id=user_id,
+            name=name,
+            colour="habits",
+            schedule_type=schedule,
+            times_per_week=per_week,
+            starts_on=starts_on,
+        )
+        for name, schedule, per_week in DEFAULT_HABITS
+    )
+
+
 # Enough history for longest streaks without loading everything forever.
 STATS_HISTORY_DAYS = 400
 
