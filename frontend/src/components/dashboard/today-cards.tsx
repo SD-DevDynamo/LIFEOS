@@ -1,19 +1,19 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CheckSquare, Droplet, Moon, Plus, Smile, Sparkles } from "lucide-react";
+import { ArrowUpRight, CheckSquare, Droplet, Moon, Plus, Smile, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useMe } from "@/components/app/me-context";
 import { ErrorState } from "@/components/common/states";
+import { DashboardHero } from "@/components/dashboard/hero";
+import { WaterGlass } from "@/components/dashboard/water-glass";
 import { HabitCheck } from "@/components/habits/habit-check";
 import { MOOD_LABELS } from "@/components/mood/mood-form";
 import { useQuickAdd } from "@/components/quick-add/quick-add";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, unwrap, type Schemas } from "@/lib/api/client";
 import { formatMinutes, formatTime } from "@/lib/dates";
@@ -24,81 +24,129 @@ import { cn } from "@/lib/utils";
 
 type Dashboard = Schemas["DashboardOut"];
 
+// Literal class names per area so Tailwind can see them.
+const TONES = {
+  health: { badge: "bg-health/15 text-health", wash: "from-health/10", line: "from-health/70" },
+  mood: { badge: "bg-mood/15 text-mood", wash: "from-mood/10", line: "from-mood/70" },
+  habits: { badge: "bg-habits/15 text-habits", wash: "from-habits/10", line: "from-habits/70" },
+  tasks: { badge: "bg-tasks/15 text-tasks", wash: "from-tasks/10", line: "from-tasks/70" },
+} as const;
+type Tone = keyof typeof TONES;
+
 function AreaCard({
   title,
   icon: Icon,
-  colour,
+  tone,
   href,
+  index,
+  className,
   children,
 }: {
   title: string;
-  icon: typeof Droplet;
-  colour: string;
+  icon: LucideIcon;
+  tone: Tone;
   href: string;
+  index: number;
+  className?: string;
   children: ReactNode;
 }) {
+  const t = TONES[tone];
   return (
-    <Card className="gap-3">
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Icon className={cn("size-4", colour)} aria-hidden />
+    <section
+      aria-label={title}
+      style={{ animationDelay: `${80 + index * 60}ms` } as CSSProperties}
+      className={cn(
+        "animate-rise group relative flex flex-col overflow-hidden rounded-2xl border bg-card p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        className,
+      )}
+    >
+      <div aria-hidden className={cn("pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent to-60%", t.wash)} />
+      <div aria-hidden className={cn("absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r to-transparent", t.line)} />
+      <header className="relative mb-4 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2.5 font-medium">
+          <span className={cn("grid size-9 place-items-center rounded-xl", t.badge)}>
+            <Icon className="size-[18px]" aria-hidden />
+          </span>
           {title}
-        </CardTitle>
+        </h2>
         <Link
           href={href}
-          className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:text-foreground sm:min-h-8"
+          className="-mr-2 grid size-11 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-9"
+          aria-label={`Open ${title}`}
         >
-          Open <ArrowRight className="size-3" aria-hidden />
-          <span className="sr-only">{title}</span>
+          <ArrowUpRight className="size-4" />
         </Link>
-      </CardHeader>
-      <CardContent className="space-y-3">{children}</CardContent>
-    </Card>
+      </header>
+      <div className="relative flex flex-1 flex-col gap-3">{children}</div>
+    </section>
   );
 }
 
-function WaterCard({ d }: { d: Dashboard }) {
+function BigNumber({ value, unit }: { value: string; unit?: string }) {
+  return (
+    <p className="text-3xl font-semibold tracking-tight tabular-nums">
+      {value}
+      {unit && <span className="ml-1 text-sm font-normal text-muted-foreground">{unit}</span>}
+    </p>
+  );
+}
+
+function WaterCard({ d, index }: { d: Dashboard; index: number }) {
   const add = useAddWater();
   const { total_ml, target_ml } = d.water;
+  const left = Math.max(0, target_ml - total_ml);
   return (
-    <AreaCard title="Water" icon={Droplet} colour="text-health" href="/health">
-      <p className="text-2xl font-semibold tabular-nums">
-        {total_ml.toLocaleString()}
-        <span className="text-sm font-normal text-muted-foreground"> / {target_ml.toLocaleString()} ml</span>
-      </p>
-      <Progress
-        value={Math.min(100, (total_ml / target_ml) * 100)}
-        aria-label={`Water: ${total_ml} of ${target_ml} ml`}
-        className="[&>[data-slot=progress-indicator]]:bg-health"
-      />
-      <Button variant="outline" className="w-full" onClick={() => add.mutate(250)}>
-        <Plus /> 250 ml
-      </Button>
+    <AreaCard title="Water" icon={Droplet} tone="health" href="/health" index={index}>
+      <div className="flex items-end gap-5">
+        <WaterGlass fraction={total_ml / target_ml} />
+        <div>
+          <BigNumber value={total_ml.toLocaleString()} unit={`/ ${target_ml.toLocaleString()} ml`} />
+          <p className="text-sm text-muted-foreground">
+            {left === 0 ? "Target reached" : `${left.toLocaleString()} ml to go`}
+          </p>
+        </div>
+      </div>
+      <div className="mt-auto grid grid-cols-2 gap-2">
+        <Button variant="outline" className="rounded-full bg-background/60" onClick={() => add.mutate(250)}>
+          <Plus /> 250 ml
+        </Button>
+        <Button variant="outline" className="rounded-full bg-background/60" onClick={() => add.mutate(500)}>
+          <Plus /> 500 ml
+        </Button>
+      </div>
     </AreaCard>
   );
 }
 
-function SleepCard({ d }: { d: Dashboard }) {
+function SleepCard({ d, index }: { d: Dashboard; index: number }) {
   const me = useMe();
   const quickAdd = useQuickAdd();
   const s = d.sleep;
   return (
-    <AreaCard title="Sleep" icon={Moon} colour="text-health" href="/health">
+    <AreaCard title="Sleep" icon={Moon} tone="health" href="/health" index={index}>
       {s ? (
         <>
-          <p className="text-2xl font-semibold tabular-nums">
-            {formatMinutes(s.duration_minutes)}
-            <span className="text-sm font-normal text-muted-foreground"> / {formatMinutes(d.sleep_target_minutes)}</span>
-          </p>
+          <BigNumber value={formatMinutes(s.duration_minutes)} unit={`/ ${formatMinutes(d.sleep_target_minutes)}`} />
           <p className="text-sm text-muted-foreground">
-            {formatTime(s.bed_at, me.profile.timezone)} – {formatTime(s.wake_at, me.profile.timezone)}
-            {s.quality ? ` · quality ${s.quality}/5` : ""}
+            {formatTime(s.bed_at, me.profile.timezone)} → {formatTime(s.wake_at, me.profile.timezone)}
           </p>
+          {s.quality && (
+            <div className="mt-auto flex items-center gap-1" aria-label={`Quality ${s.quality} of 5`}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span
+                  key={n}
+                  aria-hidden
+                  className={cn("h-1.5 flex-1 rounded-full", n <= s.quality! ? "bg-health" : "bg-muted")}
+                />
+              ))}
+              <span className="ml-2 text-xs text-muted-foreground">quality {s.quality}/5</span>
+            </div>
+          )}
         </>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">Last night isn&apos;t logged yet.</p>
-          <Button variant="outline" className="w-full" onClick={() => quickAdd.open("sleep")}>
+          <p className="text-sm text-muted-foreground">How did you sleep last night?</p>
+          <Button variant="outline" className="mt-auto rounded-full bg-background/60" onClick={() => quickAdd.open("sleep")}>
             <Plus /> Log last night
           </Button>
         </>
@@ -107,63 +155,89 @@ function SleepCard({ d }: { d: Dashboard }) {
   );
 }
 
-function MoodCard({ d }: { d: Dashboard }) {
+// Deeper mood colour for higher moods; each button also shows its number and word.
+const MOOD_STYLES = [
+  "hover:bg-mood/5 data-[on=true]:bg-mood/5 data-[on=true]:border-mood",
+  "hover:bg-mood/10 data-[on=true]:bg-mood/10 data-[on=true]:border-mood",
+  "hover:bg-mood/15 data-[on=true]:bg-mood/15 data-[on=true]:border-mood",
+  "hover:bg-mood/20 data-[on=true]:bg-mood/20 data-[on=true]:border-mood",
+  "hover:bg-mood/25 data-[on=true]:bg-mood/25 data-[on=true]:border-mood",
+];
+
+function MoodCard({ d, index }: { d: Dashboard; index: number }) {
   const add = useAddMood();
+  const latest = d.mood?.latest.mood ?? null;
   return (
-    <AreaCard title="Mood" icon={Smile} colour="text-mood" href="/mood">
+    <AreaCard title="Mood" icon={Smile} tone="mood" href="/mood" index={index}>
       {d.mood ? (
-        <p className="text-sm">
-          <span className="text-2xl font-semibold tabular-nums">{d.mood.latest.mood}</span>
-          <span className="text-muted-foreground">
-            {" "}
-            / 5 · {MOOD_LABELS[d.mood.latest.mood - 1]}
-            {d.mood.count > 1 && ` · today's average ${d.mood.average.toFixed(1)}`}
-          </span>
-        </p>
+        <div>
+          <BigNumber value={MOOD_LABELS[d.mood.latest.mood - 1]} />
+          <p className="text-sm text-muted-foreground">
+            {d.mood.latest.mood}/5
+            {d.mood.count > 1 && ` · average ${d.mood.average.toFixed(1)} from ${d.mood.count} check-ins`}
+          </p>
+        </div>
       ) : (
         <p className="text-sm text-muted-foreground">How are you feeling right now?</p>
       )}
-      <div role="group" aria-label="Quick mood check-in" className="grid grid-cols-5 gap-1">
+      <div role="group" aria-label="Quick mood check-in" className="mt-auto grid grid-cols-5 gap-1.5">
         {MOOD_LABELS.map((label, i) => (
-          <Button
+          <button
             key={label}
-            variant="outline"
-            className="h-12 flex-col gap-0 px-0 text-sm"
+            type="button"
+            data-on={latest === i + 1}
             aria-label={`${i + 1}: ${label}`}
             disabled={add.isPending}
             onClick={() => add.mutate({ mood: i + 1, tags: [] })}
+            className={cn(
+              "flex h-14 flex-col items-center justify-center rounded-xl border bg-background/60 transition-colors disabled:opacity-60",
+              MOOD_STYLES[i],
+            )}
           >
-            <span className="font-semibold">{i + 1}</span>
-            <span className="hidden text-[10px] text-muted-foreground sm:block">{label}</span>
-          </Button>
+            <span className="text-base font-semibold">{i + 1}</span>
+            <span className="text-[10px] leading-tight text-muted-foreground">{label}</span>
+          </button>
         ))}
       </div>
     </AreaCard>
   );
 }
 
-function HabitsCard({ d }: { d: Dashboard }) {
+function HabitsCard({ d, index }: { d: Dashboard; index: number }) {
   const due = d.habits.filter((h) => h.stats.due_today || h.stats.done_today);
   const done = due.filter((h) => h.stats.done_today).length;
   return (
-    <AreaCard title="Habits" icon={Sparkles} colour="text-habits" href="/habits">
+    <AreaCard title="Habits" icon={Sparkles} tone="habits" href="/habits" index={index}>
       {d.habits.length === 0 ? (
-        <Button asChild variant="outline" className="w-full">
-          <Link href="/habits">
-            <Plus /> Add a habit
-          </Link>
-        </Button>
+        <>
+          <p className="text-sm text-muted-foreground">Pick one small thing to do most days.</p>
+          <Button asChild variant="outline" className="mt-auto rounded-full bg-background/60">
+            <Link href="/habits">
+              <Plus /> Add a habit
+            </Link>
+          </Button>
+        </>
       ) : due.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing scheduled today. Enjoy the rest.</p>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
-            {done} of {due.length} done today
-          </p>
-          <ul className="divide-y">
+          <BigNumber value={`${done}/${due.length}`} unit="done today" />
+          <ul className="space-y-1">
             {due.map((h) => (
-              <li key={h.id} className="flex items-center justify-between gap-3 py-1.5">
-                <span className={cn("text-sm", h.stats.done_today && "text-muted-foreground")}>{h.name}</span>
+              <li
+                key={h.id}
+                className="flex items-center justify-between gap-3 rounded-xl bg-background/60 py-1 pr-1 pl-3"
+              >
+                <span className="min-w-0">
+                  <span className={cn("block truncate text-sm", h.stats.done_today && "text-muted-foreground line-through")}>
+                    {h.name}
+                  </span>
+                  {h.stats.current_streak > 1 && (
+                    <span className="text-xs text-muted-foreground">
+                      {h.stats.current_streak} {h.stats.streak_unit}s in a row
+                    </span>
+                  )}
+                </span>
                 <HabitCheck habit={h} />
               </li>
             ))}
@@ -174,39 +248,45 @@ function HabitsCard({ d }: { d: Dashboard }) {
   );
 }
 
-function TasksCard({ d }: { d: Dashboard }) {
+function TasksCard({ d, index }: { d: Dashboard; index: number }) {
   const complete = useCompleteTask();
   const quickAdd = useQuickAdd();
   const open = d.tasks.due_today.filter((t) => !t.completed_at);
   return (
-    <AreaCard title="Tasks" icon={CheckSquare} colour="text-tasks" href="/tasks">
-      {d.tasks.overdue_count > 0 && (
-        <Link href="/tasks" className="block text-sm font-medium text-destructive underline-offset-4 hover:underline">
-          {d.tasks.overdue_count} overdue
-        </Link>
-      )}
+    <AreaCard title="Tasks" icon={CheckSquare} tone="tasks" href="/tasks" index={index}>
+      <div className="flex items-baseline justify-between gap-2">
+        <BigNumber value={String(open.length)} unit="left today" />
+        {d.tasks.overdue_count > 0 && (
+          <Link
+            href="/tasks"
+            className="rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive hover:bg-destructive/15"
+          >
+            {d.tasks.overdue_count} overdue
+          </Link>
+        )}
+      </div>
       {open.length === 0 ? (
-        <>
-          <p className="text-sm text-muted-foreground">Nothing left for today.</p>
-          <Button variant="outline" className="w-full" onClick={() => quickAdd.open("task")}>
-            <Plus /> Add a task
-          </Button>
-        </>
+        <Button variant="outline" className="mt-auto rounded-full bg-background/60" onClick={() => quickAdd.open("task")}>
+          <Plus /> Add a task
+        </Button>
       ) : (
-        <ul className="divide-y">
-          {open.slice(0, 6).map((t) => (
-            <li key={t.id} className="flex items-center gap-2 py-1">
-              <div className="grid size-11 place-items-center sm:size-8">
+        <ul className="space-y-1">
+          {open.slice(0, 5).map((t) => (
+            <li key={t.id} className="flex items-center gap-1 rounded-xl bg-background/60 pr-3">
+              <div className="grid size-11 shrink-0 place-items-center sm:size-9">
                 <Checkbox aria-label={`Complete "${t.title}"`} onCheckedChange={() => complete.mutate(t)} />
               </div>
-              <span className="flex-1 text-sm">{t.title}</span>
-              {t.due_time && <span className="text-xs text-muted-foreground">{t.due_time.slice(0, 5)}</span>}
+              <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
+              {t.priority === "high" && (
+                <span className="rounded-full bg-tasks/15 px-2 py-0.5 text-[10px] font-medium text-tasks">High</span>
+              )}
+              {t.due_time && <span className="text-xs text-muted-foreground tabular-nums">{t.due_time.slice(0, 5)}</span>}
             </li>
           ))}
-          {open.length > 6 && (
-            <li className="pt-2 text-sm text-muted-foreground">
-              <Link href="/tasks" className="underline-offset-4 hover:underline">
-                {open.length - 6} more
+          {open.length > 5 && (
+            <li className="pt-1 text-sm">
+              <Link href="/tasks" className="text-muted-foreground underline-offset-4 hover:underline">
+                {open.length - 5} more
               </Link>
             </li>
           )}
@@ -232,36 +312,40 @@ function FirstSteps() {
   const add = useAddWater();
   const me = useMe();
   const on = (m: string) => me.profile.enabled_modules.includes(m as never);
+  const step = "h-auto min-h-14 justify-start rounded-2xl bg-background/70 py-3";
   return (
-    <Card className="border-dashed bg-accent/30">
-      <CardHeader>
-        <CardTitle>Three easy first steps</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-2 sm:grid-cols-3">
+    <section
+      aria-label="First steps"
+      className="animate-rise rounded-3xl border border-dashed bg-accent/30 p-5"
+      style={{ animationDelay: "60ms" }}
+    >
+      <h2 className="mb-3 font-medium">Three easy first steps</h2>
+      <div className="grid gap-2 sm:grid-cols-3">
         {on("health") && (
-          <Button variant="outline" className="h-auto min-h-14 justify-start py-3" onClick={() => add.mutate(250)}>
+          <Button variant="outline" className={step} onClick={() => add.mutate(250)}>
             <Droplet className="text-health" /> Log a glass of water
           </Button>
         )}
         {on("mood") && (
-          <Button variant="outline" className="h-auto min-h-14 justify-start py-3" onClick={() => quickAdd.open("mood")}>
+          <Button variant="outline" className={step} onClick={() => quickAdd.open("mood")}>
             <Smile className="text-mood" /> Check in your mood
           </Button>
         )}
-        {on("habits") && (
-          <Button asChild variant="outline" className="h-auto min-h-14 justify-start py-3">
+        {on("habits") ? (
+          <Button asChild variant="outline" className={step}>
             <Link href="/habits">
               <Sparkles className="text-habits" /> Pick one habit
             </Link>
           </Button>
+        ) : (
+          on("tasks") && (
+            <Button variant="outline" className={step} onClick={() => quickAdd.open("task")}>
+              <CheckSquare className="text-tasks" /> Add a task for today
+            </Button>
+          )
         )}
-        {!on("habits") && on("tasks") && (
-          <Button variant="outline" className="h-auto min-h-14 justify-start py-3" onClick={() => quickAdd.open("task")}>
-            <CheckSquare className="text-tasks" /> Add a task for today
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -273,28 +357,34 @@ export function TodayCards() {
     queryFn: () => unwrap(api.GET("/api/dashboard")),
   });
 
-  if (q.isPending) {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading today">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="h-44 w-full rounded-xl" />
-        ))}
-      </div>
-    );
-  }
-  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
-  const d = q.data;
+  let i = 0;
+  const cards = q.data
+    ? [
+        on("health") && <WaterCard key="water" d={q.data} index={i++} />,
+        on("health") && <SleepCard key="sleep" d={q.data} index={i++} />,
+        on("mood") && <MoodCard key="mood" d={q.data} index={i++} />,
+        on("habits") && <HabitsCard key="habits" d={q.data} index={i++} />,
+        on("tasks") && <TasksCard key="tasks" d={q.data} index={i++} />,
+      ].filter(Boolean)
+    : [];
 
   return (
-    <div className="space-y-4">
-      {isBrandNew(d) && <FirstSteps />}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {on("health") && <WaterCard d={d} />}
-        {on("health") && <SleepCard d={d} />}
-        {on("mood") && <MoodCard d={d} />}
-        {on("habits") && <HabitsCard d={d} />}
-        {on("tasks") && <TasksCard d={d} />}
-      </div>
+    <div className="space-y-5">
+      <DashboardHero data={q.data} />
+      {q.isError ? (
+        <ErrorState error={q.error} onRetry={() => q.refetch()} />
+      ) : q.isPending ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading today">
+          {Array.from({ length: 5 }, (_, n) => (
+            <Skeleton key={n} className="h-52 w-full rounded-2xl" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {isBrandNew(q.data) && <FirstSteps />}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{cards}</div>
+        </>
+      )}
     </div>
   );
 }

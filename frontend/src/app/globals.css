@@ -171,3 +171,41 @@
     display: none !important;
   }
 }
+
+/* ---------- Dashboard look ---------- */
+
+@keyframes lifeos-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lifeos-wave {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer utilities {
+  .animate-rise {
+    animation: lifeos-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .animate-wave {
+    animation: lifeos-wave 6s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-wave {
+    animation: none;
+  }
+}
